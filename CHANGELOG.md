@@ -11,6 +11,11 @@ Before 1.0, a minor release can change config keys.
 - An error about a backend the gateway can't connect to says so in plain words, such as `can't connect to 10.0.0.5:8080: connection refused` in place of `dial tcp 10.0.0.5:8080: connect: connection refused`, and a host name that can't be looked up is named with the DNS server that was asked.
 - In the admin UI and `GET /amf/schema`, the descriptions of settings that may be left unset say what to do or what happens then in plain words, such as `Leave blank to use the facade's backend.`, and the description of `responsesHistory` says where each choice stores the conversations.
 
+### Fixed
+
+- In the admin UI on a touch screen, a finger can drag the log panel to resize it, and a tap after the drag no longer changes the log's height.
+- In the admin UI, a docked log always leaves at least 120px of the settings panel above it, such as after a tablet turns from portrait to landscape, where the log could fill the entire pane.
+
 ## [0.4.4] - 2026-11-26
 
 In the admin UI, a log that fills the pane gets out of the way when you navigate, so the sheet you picked shows.

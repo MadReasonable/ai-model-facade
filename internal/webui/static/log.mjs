@@ -140,21 +140,43 @@ export function LogPanel({ mode, setMode, height, setHeight, narrow }) {
 	if (mode === 'hidden') {
 		return null;
 	}
+	// A drag starts from the height the log is shown at, which is less than
+	// height if the pane has no room for that, and leaves the sheet at
+	// least the min-height that app.css gives it.
 	const startResize = e => {
 		e.preventDefault();
-		const startY = e.clientY;
-		const startHeight = height;
 		const handle = e.currentTarget;
-		handle.classList.add('active');
-		const move = ev => setHeight(Math.max(120, Math.min(innerHeight - 160, startHeight + startY - ev.clientY)), false);
-		const up = ev => {
-			removeEventListener('pointermove', move);
-			removeEventListener('pointerup', up);
-			handle.classList.remove('active');
-			setHeight(Math.max(120, Math.min(innerHeight - 160, startHeight + startY - ev.clientY)));
+		const sheet = handle.previousElementSibling;
+		const startY = e.clientY;
+		const startHeight = handle.nextElementSibling.offsetHeight;
+		const most = startHeight + sheet.offsetHeight - parseFloat(getComputedStyle(sheet).minHeight);
+		let end = startHeight;
+		const move = ev => {
+			if (ev.pointerId === e.pointerId) {
+				end = Math.max(120, Math.min(most, startHeight + startY - ev.clientY));
+				setHeight(end, false);
+			}
 		};
+		// The browser sends pointercancel in place of pointerup if it ends
+		// the drag itself, such as for a system gesture on a tablet. The
+		// log then stays at the height of the last move.
+		const stop = ev => {
+			if (ev.pointerId !== e.pointerId) {
+				return;
+			}
+			if (ev.type === 'pointerup') {
+				move(ev);
+			}
+			removeEventListener('pointermove', move);
+			removeEventListener('pointerup', stop);
+			removeEventListener('pointercancel', stop);
+			handle.classList.remove('active');
+			setHeight(end);
+		};
+		handle.classList.add('active');
 		addEventListener('pointermove', move);
-		addEventListener('pointerup', up);
+		addEventListener('pointerup', stop);
+		addEventListener('pointercancel', stop);
 	};
 	return html`
 		${mode === 'docked' && html`<div class="log-resize" onPointerDown=${startResize} title="Drag to resize"></div>`}

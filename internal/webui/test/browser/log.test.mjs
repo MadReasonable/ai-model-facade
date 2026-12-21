@@ -106,3 +106,38 @@ test('a drag resizes a docked log, and the next load keeps the height it ended a
 	await page.until(h => document.querySelector('.log')?.getBoundingClientRect().height === h, 8000, start + 100);
 	assert.deepEqual(page.problems, []);
 });
+
+// A finger's drag resizes the log as a mouse's does and ends with it, so a
+// later tap elsewhere leaves the log alone; and a height remembered from a
+// taller screen, as before a tablet turns, leaves part of the sheet shown.
+test('on a tablet, a finger resizes the log, and the sheet stays in view as the tablet turns', { skip }, async t => {
+	const { gw, page } = await session(t, { width: 820, height: 1180 });
+	await page.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+	await signIn(page, gw, '#/server');
+	await page.click('.topbar button', 'Log');
+	await page.until(() => document.querySelector('.log-resize'));
+	const height = selector => page.run(s => document.querySelector(s).offsetHeight, selector);
+	const touch = (type, y) => page.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 500, y }] });
+	const drag = async by => {
+		const y = await page.run(() => document.querySelector('.log-resize').getBoundingClientRect().top - 5);
+		await touch('touchStart', y);
+		for (let i = 1; i <= 10; i++) {
+			await touch('touchMove', y + by * i / 10);
+		}
+		await touch('touchEnd');
+	};
+	const start = await height('.log');
+	await drag(-600);
+	await page.until(h => document.querySelector('.log').offsetHeight === h, 8000, start + 600);
+	await touch('touchStart', 90);
+	await touch('touchEnd');
+	await sleep(300);
+	assert.equal(await height('.log'), start + 600, 'a tap after the drag leaves the height');
+	await page.size(1180, 820);
+	await page.until(() => document.querySelector('.main').clientWidth > 700);
+	assert.equal(await height('.main .content'), 120);
+	const turned = await height('.log');
+	await drag(100);
+	await page.until(h => document.querySelector('.log').offsetHeight === h, 8000, turned - 100);
+	assert.deepEqual(page.problems, []);
+});

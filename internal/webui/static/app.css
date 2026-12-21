@@ -699,10 +699,12 @@ button.pill:hover {
 	min-height: 0;
 }
 
+/* The min-height keeps part of the sheet shown above a docked log: a log
+   whose remembered height leaves less shrinks, as after a tablet turns. */
 .main .content {
 	flex: 1;
 	overflow: auto;
-	min-height: 0;
+	min-height: 120px;
 }
 
 .main.log-full .content {
@@ -1390,11 +1392,23 @@ table.list .empty {
 }
 
 .log-resize {
+	flex: none;
 	height: 5px;
 	margin-top: -3px;
 	cursor: ns-resize;
 	position: relative;
 	z-index: 2;
+	touch-action: none; /* a finger drags the log, and doesn't scroll */
+}
+
+/* On a touch screen, a finger can start the drag up to 10px above or below
+   the handle. */
+@media (any-pointer: coarse) {
+	.log-resize::before {
+		content: '';
+		position: absolute;
+		inset: -10px 0;
+	}
 }
 
 .log-resize:hover, .log-resize.active {
