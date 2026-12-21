@@ -19,6 +19,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"os"
 	"slices"
 	"strings"
 	"sync"
@@ -415,15 +416,44 @@ func (b *stallBody) Close() error {
 	return err
 }
 
-// urlError is a *url.Error reworded with the URL in single quotes. Go's own
-// formatting double-quotes it, which logs and JSON bodies then escape.
+// urlError is a *url.Error reworded with the URL in single quotes and, for a
+// failed connection, the cause in plain words. Go's own formatting
+// double-quotes the URL, which logs and JSON bodies then escape.
 type urlError struct {
 	op, url string
 	err     error
 }
 
-func (e *urlError) Error() string { return e.op + " '" + e.url + "': " + e.err.Error() }
+func (e *urlError) Error() string { return e.op + " '" + e.url + "': " + connectError(e.err) }
 func (e *urlError) Unwrap() error { return e.err }
+
+// connectError words err, the cause of a failed request: a connection that
+// failed as what the gateway couldn't do, where Go names its own calls, as in
+// "dial tcp 10.0.0.5:8080: connect: connection refused", and any other cause
+// as it is.
+func connectError(err error) string {
+	op, ok := err.(*net.OpError)
+	if !ok || op.Op != "dial" {
+		return err.Error()
+	}
+	var dns *net.DNSError
+	if errors.As(op, &dns) {
+		server := ""
+		if dns.Server != "" {
+			server = " on DNS server " + dns.Server
+		}
+		return fmt.Sprintf("can't look up host '%s'%s: %s", dns.Name, server, dns.Err)
+	}
+	cause := op.Err
+	var call *os.SyscallError
+	if errors.As(cause, &call) {
+		cause = call.Err
+	}
+	if op.Addr == nil {
+		return "can't connect: " + cause.Error()
+	}
+	return fmt.Sprintf("can't connect to %s: %s", op.Addr, cause)
+}
 
 // plainURLError rewords a *url.Error from the HTTP client; the cause stays
 // wrapped, so errors.Is still finds timeouts and cancellations.

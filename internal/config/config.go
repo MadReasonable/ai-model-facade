@@ -36,7 +36,7 @@ type Config struct {
 
 type Server struct {
 	Listen       string    `yaml:"listen" doc:"Address and port to listen on. 127.0.0.1 accepts local connections only; 0.0.0.0 or a specific IP accepts them from other machines, so set apiKeys too. A change takes effect on restart." schema:"required"`
-	APIKeys      []APIKey  `yaml:"apiKeys" doc:"The keys clients may send, each with a name that appears in the log and in access lists. Left out, every request is accepted."`
+	APIKeys      []APIKey  `yaml:"apiKeys" doc:"The keys clients may send, each with a name that appears in the log and in access lists. If there are no keys here, the gateway accepts every request."`
 	UnknownKeys  string    `yaml:"unknownKeys" doc:"What happens to a key not in apiKeys: reject answers 401; allow accepts it and logs it as unknown with a fingerprint." schema:"enum=reject|allow,default=reject"` // reject (default) | allow
 	TargetHeader string    `yaml:"targetHeader" doc:"The response header that names the model that answered." schema:"default=X-Gateway-Target"`
 	Responses    Responses `yaml:"responses" doc:"Limits on the Responses conversations the gateway keeps for clients that send previous_response_id."`
@@ -76,7 +76,7 @@ type Logs struct {
 	// Level is the lowest level the copy keeps, which may be below
 	// logging.level, so the endpoint can show debug lines while stderr
 	// doesn't. Left out, it is logging.level.
-	Level string `yaml:"level" doc:"The lowest level the copy keeps. It may be below logging.level, so the log endpoint shows debug lines while stderr doesn't. Left out, it is logging.level." schema:"enum=debug|info|warning|error"`
+	Level string `yaml:"level" doc:"The lowest level the copy keeps. It may be below logging.level, so the log endpoint shows debug lines while stderr doesn't. Leave blank to use logging.level." schema:"enum=debug|info|warning|error"`
 	// MaxBytes is the most the copy holds; past it, the oldest lines are
 	// dropped, though the newest is always kept, so the last line logged can
 	// be read when nothing else can. 0 keeps none, so the endpoint only
@@ -171,7 +171,7 @@ type APIFamily struct {
 	AddCurrent bool `yaml:"addCurrent" doc:"Add current, where a request would go now, to the API's model list. Off, the list reads no backend's state."`
 	// Protocols are the family's protocols the gateway serves; nil means
 	// every one, and an empty list turns the family off.
-	Protocols []string `yaml:"protocols" doc:"The API's protocols the gateway serves; a protocol left out has no endpoint, and an empty list turns the API off. Left out, all of them." schema:"ref=protocols"`
+	Protocols []string `yaml:"protocols" doc:"The API's protocols the gateway serves; a protocol left out has no endpoint, and an empty list turns the API off. By default, the gateway serves all of them." schema:"ref=protocols"`
 }
 
 // applyDefaults fills in the defaults and checks what clients would reach.

@@ -44,17 +44,17 @@ func (s *server) routeAdmin(mux *http.ServeMux, uiPath, adminTLS string) {
 		route = func(pattern string, _ func(http.ResponseWriter, *http.Request)) { mux.Handle(pattern, redirect) }
 	}
 	read := func(h clientHandler) http.HandlerFunc {
-		return s.authenticated(amfFamily, s.admin(false, "read the config", h))
+		return s.authenticated(amfFamily, s.admin(false, h))
 	}
-	write := func(what string, h clientHandler) http.HandlerFunc {
-		return s.authenticated(amfFamily, s.admin(true, what, h))
+	write := func(h clientHandler) http.HandlerFunc {
+		return s.authenticated(amfFamily, s.admin(true, h))
 	}
 	route("GET /amf/config", read(s.getConfig))
 	route("GET /amf/config/{path...}", read(s.getConfig))
-	route("PUT /amf/config", write("edit the config", s.putConfig))
-	route("PUT /amf/config/{path...}", write("edit the config", s.putConfig))
-	route("DELETE /amf/config/{path...}", write("edit the config", s.deleteConfig))
-	route("POST /amf/config-rename/{path...}", write("edit the config", s.renameConfig))
+	route("PUT /amf/config", write(s.putConfig))
+	route("PUT /amf/config/{path...}", write(s.putConfig))
+	route("DELETE /amf/config/{path...}", write(s.deleteConfig))
+	route("POST /amf/config-rename/{path...}", write(s.renameConfig))
 	route("GET /amf/config-anchors", read(s.configAnchors))
 	route("GET /amf/schema", read(s.getSchema))
 	route("GET /amf/config-status", read(s.configStatus))
@@ -62,12 +62,12 @@ func (s *server) routeAdmin(mux *http.ServeMux, uiPath, adminTLS string) {
 	if s.live.logs != nil {
 		route("GET /amf/logs", read(s.getLogs))
 	}
-	route("POST /amf/reload", write("reload the config", s.reloadConfig))
-	route("POST /amf/config-apply", write("apply the draft", s.applyConfig))
-	route("POST /amf/config-revert", write("revert the draft", s.revertConfig))
-	route("POST /amf/config-load", write("load the config", s.loadConfig))
-	route("POST /amf/config-save", write("save the config", s.saveConfig))
-	route("POST /amf/backend-test/{name}", write("check a backend's address and key", s.testBackend))
+	route("POST /amf/reload", write(s.reloadConfig))
+	route("POST /amf/config-apply", write(s.applyConfig))
+	route("POST /amf/config-revert", write(s.revertConfig))
+	route("POST /amf/config-load", write(s.loadConfig))
+	route("POST /amf/config-save", write(s.saveConfig))
+	route("POST /amf/backend-test/{name}", write(s.testBackend))
 	prefix := strings.TrimSuffix(uiPath, "/") + "/"
 	if uiPath != "/" {
 		route("GET "+uiPath, func(w http.ResponseWriter, r *http.Request) {
@@ -103,20 +103,20 @@ var adminUIFiles = sync.OnceValues(webui.New)
 // one that changes something, read or write for one that only shows. With no
 // list for it, the endpoint is off and answers 404, as for a path that
 // doesn't exist; a caller not listed gets 403.
-func (s *server) admin(write bool, what string, next clientHandler) clientHandler {
+func (s *server) admin(write bool, next clientHandler) clientHandler {
 	return func(w http.ResponseWriter, r *http.Request, client backend.Client) {
 		admins := s.gateway.Config.Server.AdminAPI
-		on, allowed, list := admins.ReadOn(), admins.CanRead(client.Name, client.Groups), "server.adminApi.read"
+		on, allowed, access := admins.ReadOn(), admins.CanRead(client.Name, client.Groups), "read"
 		if write {
-			on, allowed, list = admins.Write.On(), admins.Write.On() && admins.Write.Allows(client.Name, client.Groups), "server.adminApi.write"
+			on, allowed, access = admins.Write.On(), admins.Write.On() && admins.Write.Allows(client.Name, client.Groups), "write"
 		}
 		endpoint := strings.Replace(r.Pattern, "{path...}", "**", 1)
 		if !on {
-			s.reject(amfFamily, w, r, client, http.StatusNotFound, "not_found", fmt.Sprintf("%s is off; list its admins in %s to turn it on", endpoint, list))
+			s.reject(amfFamily, w, r, client, http.StatusNotFound, "not_found", fmt.Sprintf("%s is off; list its admins in server.adminApi.%s to turn it on", endpoint, access))
 			return
 		}
 		if !allowed {
-			s.reject(amfFamily, w, r, client, http.StatusForbidden, "permission_error", fmt.Sprintf("this client may not %s; %s doesn't list it", what, list))
+			s.reject(amfFamily, w, r, client, http.StatusForbidden, "permission_error", fmt.Sprintf("To allow %s access to the config, add the client's key name or one of its groups to server.adminApi.%s", access, access))
 			return
 		}
 		next(w, r, client)

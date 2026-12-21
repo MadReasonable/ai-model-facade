@@ -94,11 +94,11 @@ func (s *Server) GroupsOf(name string) []string {
 type AdminAPI struct {
 	// Read guards the endpoints that show the gateway: GET /amf/config and
 	// its paths, /amf/config-status, /amf/config-backups and /amf/logs.
-	Read Access `yaml:"read" doc:"Who may read the config, its status, its backups and the log. The keys in write may too. Left out, with write left out too, the endpoints answer 404."`
+	Read Access `yaml:"read" doc:"Who may read the config, its status, its backups and the log. The keys in write may too. If neither read nor write is set, the admin UI is off and these endpoints answer 404."`
 	// Write guards the endpoints that change the draft, what is running or
 	// the files: PUT and DELETE on /amf/config and its paths, and POST
 	// /amf/config-apply, -load, -revert and -save, and POST /amf/reload.
-	Write Access `yaml:"write" doc:"Who may edit the draft, apply, load, revert and save it, reload the files, and check a backend's address and key. Left out, no one may, and those endpoints answer 404."`
+	Write Access `yaml:"write" doc:"Who may edit the draft, apply, load, revert and save it, reload the files, and check a backend's address and key. If write is not set, no one may, and those endpoints answer 404."`
 	// ConfigBackups is how many backups of the config files a save keeps;
 	// nil means the default, KeepBackups.
 	ConfigBackups *int `yaml:"configBackups" doc:"How many backups of the config files a save keeps, a folder each in backups/ beside the config. With 0, a save removes its own backup once it succeeds." schema:"default=10,min=0"`
@@ -106,7 +106,7 @@ type AdminAPI struct {
 	// Listen, if set, is the address the admin endpoints and the admin UI
 	// are served on, instead of server.listen, which then serves only the
 	// client APIs.
-	Listen string `yaml:"listen" doc:"The address and port the admin endpoints and the admin UI listen on, instead of server.listen, which then serves only the client APIs. Left out, they are served on server.listen. A change takes effect on restart."`
+	Listen string `yaml:"listen" doc:"The address and port the admin endpoints and the admin UI listen on, instead of server.listen, which then serves only the client APIs. Leave blank to use server.listen for them too. A change takes effect on restart."`
 	// UIBasePath is the path the admin UI is served under, DefaultUIBasePath
 	// when left out; see applyUIDefault.
 	UIBasePath string `yaml:"uiBasePath" doc:"The path the admin UI is served under. / serves it at the root, which needs listen, since server.listen serves the client APIs. Default /amf/ui."`

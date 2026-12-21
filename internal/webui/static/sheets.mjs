@@ -977,7 +977,7 @@ function AddCandidateDialog({ facadeBackend, close }) {
 		<${Dialog} title="Add a candidate" foot=${html`<button class="btn" onClick=${() => close()}>Cancel</button><button class="btn primary" disabled=${!ok} onClick=${submit}>Add</button>`}>
 			<label class="stack">Model: an ID or alias the backend lists, or a pattern such as qwen3:*<input type="text" value=${model} ref=${focusOnMount} onInput=${e => setModel(e.target.value)} onKeyDown=${e => e.key === 'Enter' && submit()} /></label>
 			<label class="stack">Backend<select value=${backend} onChange=${e => setBackend(e.target.value)}>
-				<option value="">${facadeBackend ? 'the facade\'s, ' + facadeBackend : '(pick one)'}</option>
+				<option value="">${facadeBackend ? 'default (' + facadeBackend + ')' : '(pick one)'}</option>
 				${backends.map(b => html`<option value=${b}>${b}</option>`)}
 			</select></label>
 			<label class="stack" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" checked=${loadIfNone} onChange=${e => setLoadIfNone(e.target.checked)} />Load it if no candidate is loaded or loading</label>
@@ -1003,7 +1003,9 @@ export function CandidateSheet({ name, index }) {
 		return html`<div class="sheet"><${Banner} kind="warn">The draft has no candidate ${index + 1} in ${name}.<//></div>`;
 	}
 	const c = list[index] ?? {};
-	const schema = modelSchema(value).properties.candidates.items;
+	const items = modelSchema(value).properties.candidates.items;
+	const backend = { ...items.properties.backend, default: value.backend };
+	const schema = { ...items, properties: { ...items.properties, backend } };
 	const st = candidateState(s.facades.get(name), c, value.backend);
 	const set = l => entry.commit(withKey(value, 'candidates', l));
 	return html`

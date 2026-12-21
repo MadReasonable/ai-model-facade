@@ -59,7 +59,7 @@ async function start() {
 			if (e.status === 401) {
 				message = 'The gateway doesn\'t accept this key.';
 			} else if (e.status === 403) {
-				message = 'The gateway accepts this key, but server.adminApi doesn\'t list it: ' + e.message;
+				message = 'This key is not permitted access to the admin UI. ' + e.message;
 			} else if (e.status === 404) {
 				message = 'The admin API is off on this gateway: ' + e.message;
 			}

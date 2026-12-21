@@ -4,10 +4,13 @@ import (
 	"context"
 	"errors"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"sync/atomic"
+	"syscall"
 	"testing"
 	"time"
 
@@ -244,7 +247,7 @@ func TestClient_RefusesAnEmptyKeyMapEntry(t *testing.T) {
 func TestClient_ErrorsQuoteTheURLWithSingleQuotes(t *testing.T) {
 	c := newClient(t, Config{BaseURL: "http://127.0.0.1:1", StateTimeoutSeconds: 1})
 	err := c.GetJSON(context.Background(), "/v1/models", &struct{}{})
-	if err == nil || !strings.HasPrefix(err.Error(), "GET 'http://127.0.0.1:1/v1/models': ") || strings.Contains(err.Error(), `"`) {
+	if err == nil || !strings.HasPrefix(err.Error(), "GET 'http://127.0.0.1:1/v1/models': can't connect to 127.0.0.1:1: ") || strings.Contains(err.Error(), `"`) {
 		t.Errorf("got %v", err)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
@@ -318,5 +321,28 @@ func TestClient_StallTimeout(t *testing.T) {
 	}
 	if _, err := NewClient(Config{BaseURL: "http://x", StallTimeoutSeconds: &negative}); err == nil {
 		t.Error("negative: no error")
+	}
+}
+
+// A failed connection is worded as what the gateway couldn't do, not as the
+// name of Go's call, since operators read the error in the log.
+func TestConnectError_SaysWhatFailed(t *testing.T) {
+	addr := &net.TCPAddr{IP: net.IPv4(10, 0, 0, 5), Port: 8080}
+	refused := os.NewSyscallError("connect", syscall.ECONNREFUSED)
+	for _, tt := range []struct {
+		name string
+		err  error
+		want string
+	}{
+		{"refused", &net.OpError{Op: "dial", Net: "tcp", Addr: addr, Err: refused}, "can't connect to 10.0.0.5:8080: " + syscall.ECONNREFUSED.Error()},
+		{"unknown host", &net.OpError{Op: "dial", Net: "tcp", Err: &net.DNSError{Err: "no such host", Name: "ollama", Server: "10.0.0.1:53"}}, "can't look up host 'ollama' on DNS server 10.0.0.1:53: no such host"},
+		{"unknown host, no server", &net.OpError{Op: "dial", Net: "tcp", Err: &net.DNSError{Err: "no such host", Name: "ollama"}}, "can't look up host 'ollama': no such host"},
+		{"not a connection", io.ErrUnexpectedEOF, "unexpected EOF"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := connectError(tt.err); got != tt.want {
+				t.Errorf("got %q, want %q", got, tt.want)
+			}
+		})
 	}
 }

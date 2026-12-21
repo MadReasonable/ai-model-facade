@@ -408,7 +408,7 @@ function Choice({ value, choices, fallback, readOnly, onChange }) {
 	const options = value !== undefined && !choices.includes(value) ? [...choices, value] : choices;
 	return html`
 		<select value=${value ?? ''} disabled=${readOnly} onChange=${e => onChange(e.target.value === '' ? undefined : e.target.value)}>
-			<option value="">${fallback !== undefined ? '(default: ' + fallback + ')' : '(not set)'}</option>
+			<option value="">${fallback !== undefined ? 'default (' + fallback + ')' : '(not set)'}</option>
 			${options.map(c => html`<option value=${c}>${c}${choices.includes(c) ? '' : ' (not defined)'}</option>`)}
 		</select>
 	`;
@@ -482,7 +482,7 @@ function Checks({ values, choices, readOnly, onChange }) {
 					<label><input type="checkbox" checked=${on.includes(c)} disabled=${readOnly} onChange=${e => onChange(e.target.checked ? choices.filter(x => x === c || on.includes(x)) : on.filter(x => x !== c))} />${c}</label>
 				`)}
 			</div>
-			${all && html`<span class="help muted">Left out, so all of them.</span>`}
+			${all && html`<span class="help muted">All protocols are on by default.</span>`}
 		</div>
 	`;
 }

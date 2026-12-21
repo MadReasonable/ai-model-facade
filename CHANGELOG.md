@@ -2,6 +2,15 @@
 
 Before 1.0, a minor release can change config keys.
 
+## [Unreleased]
+
+### Changed
+
+- In the admin UI, the default option of a candidate's Backend list is labeled with the facade's backend, such as `default (llamaSwap)`, in the **Add a candidate** dialog and on the candidate's page. Every other list with a default uses the same format.
+- The `403` error for a client that `server.adminApi` doesn't allow says how to give it access: `To allow read access to the config, add the client's key name or one of its groups to server.adminApi.read`. The admin UI's sign-in page shows the error after `This key is not permitted access to the admin UI.`
+- An error about a backend the gateway can't connect to says so in plain words, such as `can't connect to 10.0.0.5:8080: connection refused` in place of `dial tcp 10.0.0.5:8080: connect: connection refused`, and a host name that can't be looked up is named with the DNS server that was asked.
+- In the admin UI and `GET /amf/schema`, the descriptions of settings that may be left unset say what to do or what happens then in plain words, such as `Leave blank to use the facade's backend.`, and the description of `responsesHistory` says where each choice stores the conversations.
+
 ## [0.4.4] - 2026-11-26
 
 In the admin UI, a log that fills the pane gets out of the way when you navigate, so the sheet you picked shows.
