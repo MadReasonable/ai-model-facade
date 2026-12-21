@@ -274,7 +274,11 @@ function Control({ schema, value, path, readOnly, onChange }) {
 		const items = schema.items ?? {};
 		if (items.type === 'string') {
 			if (items['x-ref'] === 'protocols' || items.enum) {
-				return html`<${Checks} values=${value} choices=${items.enum ?? refNames('protocols')} readOnly=${readOnly} onChange=${onChange} />`;
+				// A facade's empty protocols list means every protocol to the
+				// gateway, which would read as none here, so a facade keeps one.
+				// An API's empty list turns the API off, so an API may have none.
+				const keepOne = path[0] === 'models' && items['x-ref'] === 'protocols';
+				return html`<${Checks} values=${value} choices=${items.enum ?? refNames('protocols')} keepOne=${keepOne} readOnly=${readOnly} onChange=${onChange} />`;
 			}
 			return html`<${Chips} values=${value ?? []} known=${items['x-ref'] ? refNames(items['x-ref']) : null} readOnly=${readOnly} onChange=${x => onChange(x.length === 0 && value === undefined ? undefined : x)} />`;
 		}
@@ -472,14 +476,15 @@ export function Chips({ values, known, readOnly, onChange }) {
 }
 
 // Checks picks from a fixed list; left out, the list means all of them.
-function Checks({ values, choices, readOnly, onChange }) {
+// With keepOne, the last choice ticked can't be unticked.
+function Checks({ values, choices, keepOne, readOnly, onChange }) {
 	const all = values === undefined;
 	const on = all ? choices : values;
 	return html`
 		<div class="control">
 			<div class="checks">
 				${choices.map(c => html`
-					<label><input type="checkbox" checked=${on.includes(c)} disabled=${readOnly} onChange=${e => onChange(e.target.checked ? choices.filter(x => x === c || on.includes(x)) : on.filter(x => x !== c))} />${c}</label>
+					<label title=${keepOne && on.length === 1 && on[0] === c ? 'A facade serves at least one protocol.' : null}><input type="checkbox" checked=${on.includes(c)} disabled=${readOnly || (keepOne && on.length === 1 && on[0] === c)} onChange=${e => onChange(e.target.checked ? choices.filter(x => x === c || on.includes(x)) : on.filter(x => x !== c))} />${c}</label>
 				`)}
 			</div>
 			${all && html`<span class="help muted">All protocols are on by default.</span>`}

@@ -477,7 +477,7 @@ function Backups({ server, setAdmin }) {
 					${s.backups.length === 0 && html`<tr><td colspan="4" class="empty">No backups yet. Each save makes one.</td></tr>`}
 					${s.backups.map((b, i) => html`
 						<tr>
-							<td class="mono">${b.id}${i === 0 && html` <span class="badge">-1</span>`}</td>
+							<td class="mono">${b.id} <span class="badge">${'-' + (i + 1)}</span></td>
 							<td>${new Date(b.time).toLocaleString()}</td>
 							<td>${b.files.join(', ')}</td>
 							<td class="order">${!ro && html`<button class="btn small" onClick=${() => load(b.id)}>Load into draft</button>`}</td>

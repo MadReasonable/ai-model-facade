@@ -13,8 +13,10 @@ Before 1.0, a minor release can change config keys.
 
 ### Fixed
 
+- In the admin UI, every backup in the list shows the index that `POST /amf/config-load?backup=` accepts, such as `-2`, not only the newest.
 - In the admin UI on a touch screen, a finger can drag the log panel to resize it, and a tap after the drag no longer changes the log's height.
 - In the admin UI, a docked log always leaves at least 120px of the settings panel above it, such as after a tablet turns from portrait to landscape, where the log could fill the entire pane.
+- In the admin UI, the last protocol ticked on a facade can't be unticked, because the gateway reads an empty `protocols` list on a facade as every protocol, while the admin UI showed none ticked.
 
 ## [0.4.4] - 2026-11-26
 
