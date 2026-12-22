@@ -21,6 +21,7 @@ func TestBuild_RejectsAWrongConfig(t *testing.T) {
 	cases := []struct{ name, from, to, want string }{
 		{"undefined backend", "    backend: llamaSwap\n    description", "    backend: nope\n    description", `backend 'nope' is not defined`},
 		{"undefined backend with an escape", "    backend: llamaSwap\n    description", "    backend: \"nope\\e[2J\"\n    description", `backend 'nope\x1b[2J' is not defined`},
+		{"empty tag", "    description: Background tasks\n", "    description: Background tasks\n    tags: [reasoning, \"\"]\n", `tags has an empty name`},
 		{"undefined candidate backend", "model: qwen2.5-coder-3b:q8_0", "model: qwen2.5-coder-3b:q8_0\n        backend: nope", `backend 'nope' is not defined`},
 		{"undefined candidate backend with an escape", "model: qwen2.5-coder-3b:q8_0", "model: qwen2.5-coder-3b:q8_0\n        backend: \"nope\\u200b\"", `backend 'nope\u200b' is not defined`},
 		{"no backend at all", "    backend: llamaSwap\n    description", "    description", "backend is required, on the model or on the candidate"},

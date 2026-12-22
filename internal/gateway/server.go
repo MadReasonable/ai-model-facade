@@ -145,16 +145,33 @@ func identify(cfg config.Server, header string) (client backend.Client, ok bool)
 	return client, true
 }
 
-// modelObject is a virtual model in OpenAI's model-object shape, plus
-// `current` when api.openAi.addCurrent is on, an addition clients that don't
-// know it ignore.
+// modelObject is a virtual model in OpenAI's model-object shape, plus `tags`
+// when the facade has some and `current` when api.openAi.addCurrent is on,
+// additions clients that don't know them ignore.
 type modelObject struct {
 	ID          string         `json:"id"`
 	Object      string         `json:"object"`
 	Created     int64          `json:"created"`
 	OwnedBy     string         `json:"owned_by"`
 	Description string         `json:"description,omitempty"`
+	Tags        []tagObject    `json:"tags,omitempty"`
 	Current     *currentObject `json:"current,omitempty"`
+}
+
+// tagObject is one of a facade's tags in a model list, in the shape Open
+// WebUI reads: an object with a name, not a bare string.
+type tagObject struct {
+	Name string `json:"name"`
+}
+
+// tagObjects returns a facade's tags for a model list, nil if it has none,
+// so the list leaves tags out.
+func tagObjects(tags []string) []tagObject {
+	var objs []tagObject
+	for _, t := range tags {
+		objs = append(objs, tagObject{Name: t})
+	}
+	return objs
 }
 
 // currentObject is where a request would be routed right now: a snapshot,
@@ -192,7 +209,7 @@ func (s *server) currentOf(ctx context.Context, m Model, client backend.Client) 
 // modelObject describes m for an OpenAI client. With api.openAi.addCurrent off,
 // no backend's state is read.
 func (s *server) modelObject(ctx context.Context, m Model, client backend.Client) modelObject {
-	obj := modelObject{ID: m.Name, Object: "model", Created: s.started, OwnedBy: "ai-model-facade", Description: m.Handler.Description()}
+	obj := modelObject{ID: m.Name, Object: "model", Created: s.started, OwnedBy: "ai-model-facade", Description: m.Handler.Description(), Tags: tagObjects(m.Handler.Tags())}
 	if s.gateway.Config.API.OpenAI.AddCurrent {
 		obj.Current = s.currentOf(ctx, m, client)
 	}
@@ -247,6 +264,7 @@ func (s *server) getModel(w http.ResponseWriter, r *http.Request, client backend
 type facadeObject struct {
 	ID          string            `json:"id"`
 	Description string            `json:"description,omitempty"`
+	Tags        []tagObject       `json:"tags,omitempty"`
 	Current     *currentObject    `json:"current,omitempty"`
 	Candidates  []candidateObject `json:"candidates,omitempty"`
 }
@@ -380,7 +398,7 @@ func (s *server) facadeObject(ctx context.Context, m Model, client backend.Clien
 	if err != nil {
 		s.log.Warn("current selection unavailable", "model", m.Name, "error", err)
 	}
-	obj := facadeObject{ID: m.Name, Description: m.Handler.Description()}
+	obj := facadeObject{ID: m.Name, Description: m.Handler.Description(), Tags: tagObjects(m.Handler.Tags())}
 	if inspection.Current != nil {
 		obj.Current = newCurrentObject(*inspection.Current)
 	}

@@ -1436,6 +1436,7 @@ Each entry is a facade, and its name is what clients request.
 | `protocols` | The protocols this facade serves, from `openAiChat`, `openAiCompletions`, `openAiResponses` and `anthropicMessages`. Default: all of them. A request in another protocol gets `404`. Naming a protocol that a candidate's backend can't accept is a startup error. |
 | `params` | Applied to every request for this facade. Optional. See [Params](#params). |
 | `description` | Shown in the model lists and `/amf/models`. Optional. |
+| `tags` | Tags for the model lists and `/amf/models`, such as `reasoning`. Each list's entry for the facade has them as `"tags": [{"name": "reasoning"}]`, the form Open WebUI reads, and Open WebUI shows them as a tag icon on the model. The gateway doesn't check them against what the candidates' backends report. Optional. |
 | `allowedKeys`, `allowedGroups` | Which callers may ask for this facade; to anyone else it doesn't exist. Default: every caller. See [Access](#access). |
 | `type` | Facade type. `candidates`, the default, is the only type today. |
 

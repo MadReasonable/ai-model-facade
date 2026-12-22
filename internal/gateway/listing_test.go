@@ -31,6 +31,33 @@ func TestListing_ListsOnlyFacades(t *testing.T) {
 	}
 }
 
+// A facade's tags are in every model list, and in each list's entry for one
+// facade, as objects with a name, the shape Open WebUI reads. A facade with
+// no tags has no tags field.
+func TestListing_ListsTheFacadeTags(t *testing.T) {
+	gw := startTask(t, newSwap(t), "    description: Background tasks\n", "    description: Background tasks\n    tags: [reasoning, fast]\n")
+	want := `[{"name":"reasoning"},{"name":"fast"}]`
+	for _, c := range []struct{ path, tags string }{
+		{"/v1/models", "data.0.tags"},
+		{"/v1/models/task", "tags"},
+		{"/anthropic/v1/models", "data.0.tags"},
+		{"/anthropic/v1/models/task", "tags"},
+		{"/amf/models", "models.0.tags"},
+		{"/amf/models/task", "tags"},
+	} {
+		if r := gw.get(t, c.path); gjson.Get(r.body, c.tags).Raw != want {
+			t.Errorf("%s: %s", c.path, r.body)
+		}
+	}
+
+	untagged := startTask(t, newSwap(t))
+	for _, path := range []string{"/v1/models/task", "/anthropic/v1/models/task", "/amf/models/task"} {
+		if r := untagged.get(t, path); gjson.Get(r.body, "tags").Exists() {
+			t.Errorf("%s without tags: %s", path, r.body)
+		}
+	}
+}
+
 // `current` says where a request would go now, in the list and for one
 // model alike: a ready model, a starting one, the loadIfNone fallback, or
 // nothing.

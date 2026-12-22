@@ -25,6 +25,7 @@ type candidatesConfig struct {
 	Type        string      `yaml:"type" doc:"The facade type; candidates is the only one." schema:"default=candidates"`
 	Backend     string      `yaml:"backend" doc:"The backend of every candidate that doesn't name its own. Required unless every candidate names one." schema:"ref=backends"`
 	Description string      `yaml:"description" doc:"Shown in the model lists and /amf/models."`
+	Tags        []string    `yaml:"tags" doc:"Tags for the model lists and /amf/models, such as reasoning. Open WebUI shows them as a tag icon on the model."`
 	Protocols   []string    `yaml:"protocols" doc:"The protocols this facade serves; a request in another gets 404. Naming one a candidate's backend can't accept is an error. By default, the facade serves every protocol." schema:"ref=protocols"` // default: every protocol
 	Params      yaml.Node   `yaml:"params" doc:"Merge patches applied to every request for this facade, before the winning candidate's: in all for every protocol, or in a block named for the protocol the backend is sent." schema:"kind=params"`
 	Candidates  []yaml.Node `yaml:"candidates" doc:"The models to choose from, in order of preference: the first loaded wins, else the first loading, else the first with loadIfNone." schema:"required"`
@@ -63,6 +64,7 @@ type candidates struct {
 	useProtocols []string           // per candidate: its useProtocol, or ""
 	catalogs     []*backend.Catalog // per candidate: its backend's model list at startup
 	description  string
+	tags         []string           // the facade's tags, as the config lists them
 	protocols    []backend.Protocol // the protocols the facade serves; nil means all
 	params       protocolParams
 	selector     *selector.FirstLoaded
@@ -81,11 +83,14 @@ func newCandidates(entry config.Entry, env Env) (*candidates, error) {
 	if err := config.DecodeStrict(entry.Node, &c); err != nil {
 		return nil, err
 	}
-	m := &candidates{name: entry.Name, log: env.Log, backendName: c.Backend, description: c.Description, selector: &selector.FirstLoaded{}, pipeline: env.Pipeline, access: c.Access}
+	m := &candidates{name: entry.Name, log: env.Log, backendName: c.Backend, description: c.Description, tags: c.Tags, selector: &selector.FirstLoaded{}, pipeline: env.Pipeline, access: c.Access}
 	if c.Backend != "" {
 		if m.backend = env.Backends[c.Backend]; m.backend == nil {
 			return nil, fmt.Errorf("line %d: backend %s is not defined", entry.Node.Line, config.QuoteName(c.Backend))
 		}
+	}
+	if slices.Contains(c.Tags, "") {
+		return nil, fmt.Errorf("line %d: tags has an empty name", entry.Node.Line)
 	}
 	var err error
 	if m.protocols, err = parseProtocols(c.Protocols, entry.Node.Line); err != nil {
@@ -312,6 +317,10 @@ func ownParamsAmong(ids []string, catalog *backend.Catalog) []string {
 
 func (m *candidates) Description() string {
 	return m.description
+}
+
+func (m *candidates) Tags() []string {
+	return m.tags
 }
 
 func (m *candidates) Access() config.Access {
@@ -577,6 +586,9 @@ func (m *candidates) Describe(w io.Writer) {
 	}
 	if m.description != "" {
 		fmt.Fprintf(w, "  description: %s\n", m.description)
+	}
+	if len(m.tags) > 0 {
+		fmt.Fprintf(w, "  tags: %s\n", strings.Join(m.tags, ", "))
 	}
 	for _, line := range m.access.Describe() {
 		fmt.Fprintf(w, "  %s\n", line)

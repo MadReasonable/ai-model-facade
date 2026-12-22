@@ -4,6 +4,10 @@ Before 1.0, a minor release can change config keys.
 
 ## [Unreleased]
 
+### Added
+
+- A facade's `tags`, such as `tags: [reasoning]`, are in its entry in `/v1/models`, `/anthropic/v1/models` and `/amf/models` as `"tags": [{"name": "reasoning"}]`, the form Open WebUI reads, so Open WebUI shows a tag icon on the model.
+
 ### Changed
 
 - In the admin UI, the default option of a candidate's Backend list is labeled with the facade's backend, such as `default (llamaSwap)`, in the **Add a candidate** dialog and on the candidate's page. Every other list with a default uses the same format.

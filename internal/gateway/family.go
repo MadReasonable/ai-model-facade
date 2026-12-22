@@ -210,18 +210,20 @@ func routeAnthropicMisses(mux *http.ServeMux, base string) {
 
 // anthropicModel is a facade in the shape of Anthropic's model objects. Its
 // max_tokens is the facade's OutputCap, which every candidate accepts, and is
-// left out when no candidate's backend lists one.
+// left out when no candidate's backend lists one. Its tags are the facade's,
+// an addition clients that don't know it ignore.
 type anthropicModel struct {
 	Type        string         `json:"type"`
 	ID          string         `json:"id"`
 	DisplayName string         `json:"display_name"`
 	CreatedAt   string         `json:"created_at"`
 	MaxTokens   int64          `json:"max_tokens,omitempty"`
+	Tags        []tagObject    `json:"tags,omitempty"`
 	Current     *currentObject `json:"current,omitempty"`
 }
 
 func (s *server) anthropicModel(ctx context.Context, m Model, client backend.Client) anthropicModel {
-	obj := anthropicModel{Type: "model", ID: m.Name, DisplayName: m.Name, CreatedAt: time.Unix(s.started, 0).UTC().Format(time.RFC3339)}
+	obj := anthropicModel{Type: "model", ID: m.Name, DisplayName: m.Name, CreatedAt: time.Unix(s.started, 0).UTC().Format(time.RFC3339), Tags: tagObjects(m.Handler.Tags())}
 	if limit, ok := m.Handler.OutputCap(); ok {
 		obj.MaxTokens = limit
 	}

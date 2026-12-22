@@ -59,6 +59,9 @@ type Inspection struct {
 
 type Handler interface {
 	Description() string
+	// Tags are the facade's tags for the model lists, such as reasoning;
+	// nil if it has none.
+	Tags() []string
 	// Access says who may ask for the facade. The gateway checks it before
 	// the handler sees a request, and leaves the facade out of the model
 	// lists of anyone it doesn't allow.
