@@ -55,7 +55,9 @@ test('Load a backup... moves a log that fills the pane below the sheet, at most 
 	assert.deepEqual(page.problems, []);
 });
 
-test('back moves a log that fills the pane below the sheet', { skip }, async t => {
+// Back stays on the page and moves the log below the sheet, adding nothing
+// to the history, so the next back leaves the page and forward returns.
+test('back moves a log that fills the pane below the sheet, and stays on the page', { skip }, async t => {
 	const { gw, page } = await session(t);
 	await signIn(page, gw, '#/server');
 	await page.click('.tree-row', 'swap');
@@ -64,7 +66,13 @@ test('back moves a log that fills the pane below the sheet', { skip }, async t =
 	await page.click('.log-bar .seg button[title="The entire pane"]');
 	await page.until(() => document.querySelector('.main.log-full'));
 	await page.run(() => history.back());
-	await page.until(() => location.hash === '#/server' && !document.querySelector('.main.log-full'));
+	await page.until(() => document.querySelector('.log') && !document.querySelector('.main.log-full'));
+	await sleep(300);
+	assert.equal(await page.run(() => location.hash), '#/model/swap');
+	await page.run(() => history.back());
+	await page.until(() => location.hash === '#/server');
+	await page.run(() => history.forward());
+	await page.until(() => location.hash === '#/model/swap');
 	assert.deepEqual(page.problems, []);
 });
 
