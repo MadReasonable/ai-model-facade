@@ -2,7 +2,9 @@
 
 Before 1.0, a minor release can change config keys.
 
-## [Unreleased]
+## [0.4.5] - 2026-12-21
+
+A facade can have tags, such as `reasoning`, which Open WebUI shows on the model, and the admin UI's log panel can be resized with a finger on a tablet.
 
 ### Added
 
@@ -289,6 +291,7 @@ First release: an OpenAI-compatible gateway that serves stable virtual models wh
 - API keys per client, with optional passthrough of the client's own key to a backend.
 - The config reloads on `SIGHUP`, and `check` validates a config and prints what each facade resolves to.
 
+[0.4.5]: https://github.com/MadReasonable/ai-model-facade/compare/v0.4.4...v0.4.5
 [0.4.4]: https://github.com/MadReasonable/ai-model-facade/compare/v0.4.3...v0.4.4
 [0.4.3]: https://github.com/MadReasonable/ai-model-facade/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/MadReasonable/ai-model-facade/compare/v0.4.1...v0.4.2
