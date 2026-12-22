@@ -344,3 +344,20 @@ func TestAdmin_BackendTestUsesTheDraft(t *testing.T) {
 	a.expect(t, a.send(t, "POST", "/amf/backend-test/nothing", "alices-key", ""), http.StatusNotFound, "a backend the draft doesn't define")
 	a.expect(t, a.send(t, "POST", "/amf/backend-test/llamaSwap", "bobs-key", ""), http.StatusForbidden, "a test by a reader")
 }
+
+// A client the admin API doesn't allow gets a 403 that names the list to add
+// it to: server.adminApi.read for an endpoint that reads, and
+// server.adminApi.write for one that changes something.
+func TestAdmin_ForbiddenNamesTheListToAddTheClientTo(t *testing.T) {
+	a := startAdmin(t, newSwap(t).URL, adminMain, adminSecrets)
+	for _, c := range []struct{ method, path, key, want string }{
+		{"GET", "/amf/config", "secret", "To allow read access to the config, add the client's key name or one of its groups to server.adminApi.read"},
+		{"POST", "/amf/config-save", "bobs-key", "To allow write access to the config, add the client's key name or one of its groups to server.adminApi.write"},
+	} {
+		r := a.send(t, c.method, c.path, c.key, "")
+		a.expect(t, r, http.StatusForbidden, c.method+" "+c.path)
+		if got := gjson.Get(r.body, "error.message").String(); got != c.want {
+			t.Errorf("%s %s: %q, want %q", c.method, c.path, got, c.want)
+		}
+	}
+}
